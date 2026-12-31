@@ -1,0 +1,370 @@
+@page "/students"
+@inject StudentStore StudentStore
+@inject PreferenceService PreferenceService
+
+<PageTitle>Students · Student Ledger</PageTitle>
+
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">STUDENT DIRECTORY</span>
+        <h1>Students</h1>
+        <p>Manage profiles, keep records up to date and track enrollment.</p>
+    </div>
+    <button class="button button-primary" @onclick="StartNewStudent"><span aria-hidden="true">＋</span> Add student</button>
+</section>
+
+<section class="panel directory-panel">
+    <div class="directory-toolbar">
+        <div class="filter-tabs" role="group" aria-label="Filter students">
+            <button class="filter-tab @(FilterClass("all"))" @onclick="ShowAll">All <span>@_students.Count</span></button>
+            <button class="filter-tab @(FilterClass("active"))" @onclick="ShowActive">Active <span>@_students.Count(student => student.IsActive)</span></button>
+            <button class="filter-tab @(FilterClass("inactive"))" @onclick="ShowInactive">Inactive <span>@_students.Count(student => !student.IsActive)</span></button>
+        </div>
+        <label class="search-box">
+            <span aria-hidden="true">⌕</span>
+            <input type="search" placeholder="Search students..." @bind="_search" @bind:event="oninput" aria-label="Search students" />
+        </label>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_pageError))
+    {
+        <p class="notice notice-error" role="alert">@_pageError</p>
+    }
+
+    @if (VisibleStudents.Count == 0)
+    {
+        <div class="empty-state">
+            <div class="empty-mark">▤</div>
+            <strong>@(_students.Count == 0 ? "No students yet" : "No matching students")</strong>
+            <p>@(_students.Count == 0 ? "Add a profile to start building your student directory." : "Try another search or change the status filter.")</p>
+            @if (_students.Count == 0)
+            {
+                <button class="button button-secondary" @onclick="StartNewStudent">Add your first student</button>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="student-table-wrap">
+            <table class="student-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Student</th>
+                        <th scope="col">Student number</th>
+                        <th scope="col">Course</th>
+                        <th scope="col">Year</th>
+                        <th scope="col">Status</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var student in VisibleStudents)
+                    {
+                        <tr @key="student.Id">
+                            <td>
+                                <div class="student-identity">
+                                    @if (!string.IsNullOrEmpty(student.ProfilePictureDataUrl))
+                                    {
+                                        <img class="avatar avatar-image" src="@student.ProfilePictureDataUrl" alt="" />
+                                    }
+                                    else
+                                    {
+                                        <div class="avatar">@Initials(student.FullName)</div>
+                                    }
+                                    <div>
+                                        <strong>@student.FullName</strong>
+                                        <span>@(string.IsNullOrWhiteSpace(student.Email) ? "No email added" : student.Email)</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="student-number">@student.StudentNumber</span></td>
+                            <td>@student.Course</td>
+                            <td>Year @student.YearOfStudy</td>
+                            <td><span class="status-pill @(student.IsActive ? "status-active" : "status-inactive")">@(student.IsActive ? "Active" : "Inactive")</span></td>
+                            <td>
+                                <div class="row-actions">
+                                    <button class="icon-button" title="Edit @student.FullName" aria-label="Edit @student.FullName" @onclick="() => StartEdit(student)">✎</button>
+                                    <button class="icon-button" title="@(student.IsActive ? "Deactivate" : "Reactivate") @student.FullName" aria-label="@(student.IsActive ? "Deactivate" : "Reactivate") @student.FullName" @onclick="() => ToggleActiveAsync(student)">@(student.IsActive ? "–" : "↻")</button>
+                                    <button class="icon-button icon-button-danger" title="Delete @student.FullName" aria-label="Delete @student.FullName" @onclick="() => RequestDelete(student)">×</button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@if (_draft is not null)
+{
+    <div class="modal-backdrop">
+        <section class="dialog-card student-dialog" role="dialog" aria-modal="true" aria-labelledby="student-dialog-title">
+            <div class="dialog-heading">
+                <div>
+                    <span class="eyebrow">@(_draft.Id == Guid.Empty ? "NEW PROFILE" : "STUDENT PROFILE")</span>
+                    <h2 id="student-dialog-title">@(_draft.Id == Guid.Empty ? "Add a student" : "Edit student")</h2>
+                </div>
+                <button class="icon-button" title="Close" aria-label="Close" @onclick="CloseDialog">×</button>
+            </div>
+
+            <div class="photo-editor">
+                @if (!string.IsNullOrEmpty(_draft.ProfilePictureDataUrl))
+                {
+                    <img class="avatar avatar-large avatar-image" src="@_draft.ProfilePictureDataUrl" alt="Student profile preview" />
+                }
+                else
+                {
+                    <div class="avatar avatar-large">@Initials(_draft.FullName)</div>
+                }
+                <div>
+                    <strong>Profile picture</strong>
+                    <span>PNG, JPG or WebP · up to 2 MB</span>
+                    <InputFile class="file-input" accept="image/png,image/jpeg,image/webp" OnChange="HandlePhotoSelected" />
+                    @if (!string.IsNullOrEmpty(_draft.ProfilePictureDataUrl))
+                    {
+                        <button class="text-button" @onclick="RemovePhoto">Remove picture</button>
+                    }
+                </div>
+            </div>
+
+            <div class="form-grid">
+                <label class="form-field">
+                    <span>Full name <b>*</b></span>
+                    <input class="text-input" @bind="_draft.FullName" maxlength="100" required />
+                </label>
+                <label class="form-field">
+                    <span>Student number <b>*</b></span>
+                    <input class="text-input" @bind="_draft.StudentNumber" maxlength="32" required />
+                </label>
+                <label class="form-field form-field-wide">
+                    <span>Email address</span>
+                    <input class="text-input" type="email" @bind="_draft.Email" maxlength="160" />
+                </label>
+                <label class="form-field">
+                    <span>Course <b>*</b></span>
+                    <input class="text-input" @bind="_draft.Course" maxlength="120" required />
+                </label>
+                <label class="form-field">
+                    <span>Year of study</span>
+                    <select class="text-input" @bind="_draft.YearOfStudy">
+                        @for (var year = 1; year <= 8; year++)
+                        {
+                            <option value="@year">Year @year</option>
+                        }
+                    </select>
+                </label>
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_formError))
+            {
+                <p class="notice notice-error" role="alert">@_formError</p>
+            }
+
+            <div class="dialog-actions">
+                <button class="button button-quiet" @onclick="CloseDialog">Cancel</button>
+                <button class="button button-primary" @onclick="SaveStudentAsync">Save profile</button>
+            </div>
+        </section>
+    </div>
+}
+
+@if (_studentToDelete is not null)
+{
+    <div class="modal-backdrop">
+        <section class="dialog-card confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-title">
+            <div class="confirm-icon">!</div>
+            <h2 id="delete-title">Delete @_studentToDelete.FullName?</h2>
+            <p>This permanently removes the student profile and its picture from this device. This cannot be undone.</p>
+            <div class="dialog-actions">
+                <button class="button button-quiet" @onclick="CancelDelete">Keep profile</button>
+                <button class="button button-danger" @onclick="DeleteStudentAsync">Delete permanently</button>
+            </div>
+        </section>
+    </div>
+}
+
+@code {
+    private const long MaxPhotoSizeBytes = 2 * 1024 * 1024;
+    private IReadOnlyList<Student> _students = [];
+    private Student? _draft;
+    private Student? _studentToDelete;
+    private string _filter = "all";
+    private string _search = string.Empty;
+    private string? _formError;
+    private string? _pageError;
+
+    private IReadOnlyList<Student> VisibleStudents => _students
+        .Where(student => _filter == "all" || (_filter == "active" ? student.IsActive : !student.IsActive))
+        .Where(student => string.IsNullOrWhiteSpace(_search)
+            || student.FullName.Contains(_search, StringComparison.OrdinalIgnoreCase)
+            || student.StudentNumber.Contains(_search, StringComparison.OrdinalIgnoreCase)
+            || student.Course.Contains(_search, StringComparison.OrdinalIgnoreCase))
+        .OrderBy(student => student.FullName, StringComparer.OrdinalIgnoreCase)
+        .ToArray();
+
+    protected override Task OnInitializedAsync() => ReloadStudentsAsync();
+
+    private async Task ReloadStudentsAsync()
+    {
+        _students = await StudentStore.GetAllAsync();
+    }
+
+    private string FilterClass(string filter) => _filter == filter ? "selected" : string.Empty;
+    private void ShowAll() => _filter = "all";
+    private void ShowActive() => _filter = "active";
+    private void ShowInactive() => _filter = "inactive";
+
+    private void StartNewStudent()
+    {
+        _formError = null;
+        _draft = new Student { Id = Guid.Empty, YearOfStudy = 1 };
+    }
+
+    private void StartEdit(Student student)
+    {
+        _formError = null;
+        _draft = new Student
+        {
+            Id = student.Id,
+            StudentNumber = student.StudentNumber,
+            FullName = student.FullName,
+            Email = student.Email,
+            Course = student.Course,
+            YearOfStudy = student.YearOfStudy,
+            IsActive = student.IsActive,
+            ProfilePictureDataUrl = student.ProfilePictureDataUrl,
+            CreatedAtUtc = student.CreatedAtUtc,
+            UpdatedAtUtc = student.UpdatedAtUtc
+        };
+    }
+
+    private async Task SaveStudentAsync()
+    {
+        if (_draft is null)
+        {
+            return;
+        }
+
+        _formError = null;
+        if (string.IsNullOrWhiteSpace(_draft.FullName)
+            || string.IsNullOrWhiteSpace(_draft.StudentNumber)
+            || string.IsNullOrWhiteSpace(_draft.Course))
+        {
+            _formError = "Enter a name, student number and course before saving.";
+            return;
+        }
+        if (!string.IsNullOrWhiteSpace(_draft.Email)
+            && !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(_draft.Email))
+        {
+            _formError = "Enter a valid email address or leave the email field blank.";
+            return;
+        }
+
+        try
+        {
+            await StudentStore.SaveAsync(_draft);
+            _draft = null;
+            await ReloadStudentsAsync();
+        }
+        catch (InvalidOperationException exception)
+        {
+            _formError = exception.Message;
+        }
+    }
+
+    private async Task HandlePhotoSelected(InputFileChangeEventArgs args)
+    {
+        var file = args.File;
+        if (file.ContentType is not ("image/png" or "image/jpeg" or "image/webp"))
+        {
+            _formError = "Choose a PNG, JPG or WebP image.";
+            return;
+        }
+
+        try
+        {
+            await using var input = file.OpenReadStream(MaxPhotoSizeBytes);
+            using var buffer = new MemoryStream();
+            await input.CopyToAsync(buffer);
+            _draft!.ProfilePictureDataUrl = $"data:{file.ContentType};base64,{Convert.ToBase64String(buffer.ToArray())}";
+            _formError = null;
+        }
+        catch (IOException)
+        {
+            _formError = "The image must be 2 MB or smaller.";
+        }
+    }
+
+    private void RemovePhoto()
+    {
+        if (_draft is not null)
+        {
+            _draft.ProfilePictureDataUrl = null;
+        }
+    }
+
+    private void CloseDialog()
+    {
+        _draft = null;
+        _formError = null;
+    }
+
+    private async Task ToggleActiveAsync(Student student)
+    {
+        _pageError = null;
+        try
+        {
+            await StudentStore.SetActiveAsync(student.Id, !student.IsActive);
+            await ReloadStudentsAsync();
+        }
+        catch (InvalidOperationException exception)
+        {
+            _pageError = exception.Message;
+        }
+    }
+
+    private async Task RequestDelete(Student student)
+    {
+        _pageError = null;
+        if (PreferenceService.ConfirmBeforeDelete)
+        {
+            _studentToDelete = student;
+            return;
+        }
+
+        await DeleteAsync(student);
+    }
+
+    private async Task DeleteStudentAsync()
+    {
+        if (_studentToDelete is null)
+        {
+            return;
+        }
+
+        var student = _studentToDelete;
+        _studentToDelete = null;
+        await DeleteAsync(student);
+    }
+
+    private async Task DeleteAsync(Student student)
+    {
+        try
+        {
+            await StudentStore.DeleteAsync(student.Id);
+            await ReloadStudentsAsync();
+        }
+        catch (InvalidOperationException exception)
+        {
+            _pageError = exception.Message;
+        }
+    }
+
+    private void CancelDelete() => _studentToDelete = null;
+
+    private static string Initials(string name)
+    {
+        return string.Join("", name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(part => part[0])).ToUpperInvariant();
+    }
+}
