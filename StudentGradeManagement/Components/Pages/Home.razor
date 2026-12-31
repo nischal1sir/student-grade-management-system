@@ -1,5 +1,131 @@
-﻿@page "/"
+@page "/"
+@inject StudentStore StudentStore
 
-<h1>Hello, world!</h1>
+<PageTitle>Overview · Student Ledger</PageTitle>
 
-Welcome to your new app.
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">OVERVIEW</span>
+        <h1>Your school at a glance</h1>
+        <p>A clear view of your student community, all in one place.</p>
+    </div>
+    <NavLink class="button button-primary" href="students">Manage students <span aria-hidden="true">→</span></NavLink>
+</section>
+
+<section class="stats-grid" aria-label="Student statistics">
+    <article class="stat-card">
+        <div class="stat-topline"><span class="stat-label">Total students</span><span class="stat-icon stat-icon-blue">01</span></div>
+        <strong class="stat-value">@_students.Count</strong>
+        <span class="stat-detail">All student records</span>
+    </article>
+    <article class="stat-card">
+        <div class="stat-topline"><span class="stat-label">Active students</span><span class="stat-icon stat-icon-green">✓</span></div>
+        <strong class="stat-value">@_students.Count(student => student.IsActive)</strong>
+        <span class="stat-detail">Currently enrolled</span>
+    </article>
+    <article class="stat-card">
+        <div class="stat-topline"><span class="stat-label">Inactive students</span><span class="stat-icon stat-icon-amber">—</span></div>
+        <strong class="stat-value">@_students.Count(student => !student.IsActive)</strong>
+        <span class="stat-detail">Archived, not deleted</span>
+    </article>
+    <article class="stat-card">
+        <div class="stat-topline"><span class="stat-label">Courses represented</span><span class="stat-icon stat-icon-violet">▤</span></div>
+        <strong class="stat-value">@_students.Select(student => student.Course).Distinct(StringComparer.OrdinalIgnoreCase).Count()</strong>
+        <span class="stat-detail">Across your student list</span>
+    </article>
+</section>
+
+<section class="dashboard-grid">
+    <article class="panel enrollment-panel">
+        <div class="panel-heading">
+            <div>
+                <span class="eyebrow">ENROLLMENT</span>
+                <h2>Student status</h2>
+            </div>
+            <NavLink class="text-link" href="students">View roster <span aria-hidden="true">→</span></NavLink>
+        </div>
+        <div class="enrollment-total"><strong>@_students.Count</strong><span>total records</span></div>
+        <div class="progress-track" role="img" aria-label="@_activeCount of @_students.Count students are active">
+            <div class="progress-value" style="width:@(ActivePercentage)%"></div>
+        </div>
+        <div class="progress-legend">
+            <span><i class="legend-dot legend-active"></i> Active <strong>@_activeCount</strong></span>
+            <span><i class="legend-dot legend-inactive"></i> Inactive <strong>@(_students.Count - _activeCount)</strong></span>
+        </div>
+    </article>
+
+    <article class="panel quick-note">
+        <div class="note-mark">✦</div>
+        <span class="eyebrow">A GOOD PLACE TO START</span>
+        <h2>Build your student directory</h2>
+        <p>Add student profiles to keep names, courses and contact details together. You can update or deactivate records at any time.</p>
+        <NavLink class="text-link" href="students">Open student management <span aria-hidden="true">→</span></NavLink>
+    </article>
+</section>
+
+<section class="panel recent-panel">
+    <div class="panel-heading">
+        <div>
+            <span class="eyebrow">DIRECTORY</span>
+            <h2>Recently added students</h2>
+        </div>
+        <NavLink class="text-link" href="students">See all students <span aria-hidden="true">→</span></NavLink>
+    </div>
+
+    @if (_recentStudents.Count == 0)
+    {
+        <div class="empty-state compact-empty">
+            <div class="empty-mark">＋</div>
+            <strong>Your directory is ready</strong>
+            <p>Add your first student to see their profile here.</p>
+            <NavLink class="button button-secondary" href="students">Add a student</NavLink>
+        </div>
+    }
+    else
+    {
+        <div class="recent-list">
+            @foreach (var student in _recentStudents)
+            {
+                <div class="recent-row">
+                    @if (!string.IsNullOrEmpty(student.ProfilePictureDataUrl))
+                    {
+                        <img class="avatar avatar-image" src="@student.ProfilePictureDataUrl" alt="" />
+                    }
+                    else
+                    {
+                        <div class="avatar">@Initials(student.FullName)</div>
+                    }
+                    <div class="recent-person">
+                        <strong>@student.FullName</strong>
+                        <span>@student.StudentNumber · @student.Course</span>
+                    </div>
+                    <span class="status-pill @(student.IsActive ? "status-active" : "status-inactive")">
+                        @(student.IsActive ? "Active" : "Inactive")
+                    </span>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private IReadOnlyList<Student> _students = [];
+    private IReadOnlyList<Student> _recentStudents = [];
+    private int _activeCount;
+    private double ActivePercentage => _students.Count == 0 ? 0 : (double)_activeCount / _students.Count * 100;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _students = await StudentStore.GetAllAsync();
+        _activeCount = _students.Count(student => student.IsActive);
+        _recentStudents = _students
+            .OrderByDescending(student => student.CreatedAtUtc)
+            .Take(4)
+            .ToArray();
+    }
+
+    private static string Initials(string name)
+    {
+        return string.Join("", name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(part => part[0])).ToUpperInvariant();
+    }
+}
