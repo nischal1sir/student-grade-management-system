@@ -1,0 +1,137 @@
+@page "/settings"
+@inject AuthService AuthService
+@inject PreferenceService PreferenceService
+
+<PageTitle>Preferences · Student Ledger</PageTitle>
+
+<section class="page-heading">
+    <div>
+        <span class="eyebrow">WORKSPACE</span>
+        <h1>Preferences</h1>
+        <p>Make Student Ledger feel right for the way you work.</p>
+    </div>
+</section>
+
+<div class="settings-layout">
+    <section class="panel settings-panel">
+        <div class="settings-section-heading">
+            <div class="settings-icon">◐</div>
+            <div>
+                <h2>Appearance</h2>
+                <p>Choose a comfortable look for your workspace.</p>
+            </div>
+        </div>
+        <div class="theme-options" role="group" aria-label="Choose appearance">
+            <button class="theme-option @(PreferenceService.Theme == "light" ? "selected" : string.Empty)" aria-pressed="@(PreferenceService.Theme == "light")" @onclick='() => PreferenceService.SetTheme("light")'>
+                <span class="theme-preview theme-preview-light"><i></i><i></i><i></i></span>
+                <span><strong>Light</strong><small>Bright and clear</small></span>
+                @if (PreferenceService.Theme == "light")
+                {
+                    <span class="theme-check" aria-label="Selected">✓</span>
+                }
+            </button>
+            <button class="theme-option @(PreferenceService.Theme == "dark" ? "selected" : string.Empty)" aria-pressed="@(PreferenceService.Theme == "dark")" @onclick='() => PreferenceService.SetTheme("dark")'>
+                <span class="theme-preview theme-preview-dark"><i></i><i></i><i></i></span>
+                <span><strong>Dark</strong><small>Easy on the eyes</small></span>
+                @if (PreferenceService.Theme == "dark")
+                {
+                    <span class="theme-check" aria-label="Selected">✓</span>
+                }
+            </button>
+        </div>
+        <p class="settings-footnote">Your appearance preference is saved on this device.</p>
+    </section>
+
+    <section class="panel settings-panel">
+        <div class="settings-section-heading">
+            <div class="settings-icon settings-icon-blue">✓</div>
+            <div>
+                <h2>Student records</h2>
+                <p>Choose how permanent actions are handled.</p>
+            </div>
+        </div>
+        <label class="preference-row">
+            <span>
+                <strong>Confirm before deleting</strong>
+                <small>Ask for confirmation before permanently removing a student profile.</small>
+            </span>
+            <input class="toggle-input" type="checkbox" checked="@PreferenceService.ConfirmBeforeDelete" @onchange="OnConfirmDeleteChanged" />
+        </label>
+        <p class="settings-footnote">Deactivated students remain in your records until you permanently delete them.</p>
+    </section>
+
+    <section class="panel settings-panel">
+        <div class="settings-section-heading">
+            <div class="settings-icon settings-icon-violet">⌑</div>
+            <div>
+                <h2>Workspace security</h2>
+                <p>Update the administrator PIN used to unlock this app.</p>
+            </div>
+        </div>
+        <div class="pin-form">
+            <label class="form-field">
+                <span>Current PIN</span>
+                <input class="text-input" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" @bind="_currentPin" />
+            </label>
+            <label class="form-field">
+                <span>New PIN</span>
+                <input class="text-input" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" @bind="_newPin" />
+            </label>
+            <label class="form-field">
+                <span>Confirm new PIN</span>
+                <input class="text-input" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" @bind="_confirmPin" />
+            </label>
+            @if (!string.IsNullOrWhiteSpace(_pinError))
+            {
+                <p class="notice notice-error" role="alert">@_pinError</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(_pinMessage))
+            {
+                <p class="notice notice-success" role="status">@_pinMessage</p>
+            }
+            <button class="button button-primary" @onclick="ChangePinAsync">Update PIN</button>
+        </div>
+    </section>
+
+    <section class="privacy-note">
+        <span class="privacy-mark">i</span>
+        <p><strong>Your privacy matters.</strong> Student profiles and preferences are stored locally on this device. Keep your recovery code in a separate, secure place.</p>
+    </section>
+</div>
+
+@code {
+    private string _currentPin = string.Empty;
+    private string _newPin = string.Empty;
+    private string _confirmPin = string.Empty;
+    private string? _pinError;
+    private string? _pinMessage;
+
+    private void OnConfirmDeleteChanged(ChangeEventArgs args)
+    {
+        PreferenceService.SetConfirmBeforeDelete(args.Value is bool value && value);
+    }
+
+    private async Task ChangePinAsync()
+    {
+        _pinError = null;
+        _pinMessage = null;
+        if (_newPin != _confirmPin)
+        {
+            _pinError = "The new PIN entries do not match.";
+            return;
+        }
+
+        try
+        {
+            await AuthService.ChangePinAsync(_currentPin, _newPin);
+            _currentPin = string.Empty;
+            _newPin = string.Empty;
+            _confirmPin = string.Empty;
+            _pinMessage = "Your PIN has been updated.";
+        }
+        catch (InvalidOperationException exception)
+        {
+            _pinError = exception.Message;
+        }
+    }
+}
