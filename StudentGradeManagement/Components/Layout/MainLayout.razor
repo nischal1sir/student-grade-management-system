@@ -1,17 +1,273 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject AuthService AuthService
+@inject PreferenceService PreferenceService
 
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
+<div class="app-frame" data-theme="@PreferenceService.Theme">
+    @if (!_ready)
+    {
+        <div class="loading-screen">Opening your workspace...</div>
+    }
+    else if (!AuthService.IsAuthenticated)
+    {
+        <main class="auth-stage">
+            <section class="auth-card">
+                <div class="brand-lockup">
+                    <div class="brand-mark">SG</div>
+                    <div>
+                        <strong>Student Ledger</strong>
+                        <span>Grade management</span>
+                    </div>
+                </div>
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
+                @if (_mode == "setup")
+                {
+                    <div class="auth-heading">
+                        <span class="eyebrow">WELCOME</span>
+                        <h1>Secure your workspace</h1>
+                        <p>Create an administrator PIN to protect student records.</p>
+                    </div>
+                    <label class="field-label" for="setup-pin">Create PIN</label>
+                    <input id="setup-pin" class="text-input" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" @bind="_pin" />
+                    <label class="field-label" for="setup-confirm">Confirm PIN</label>
+                    <input id="setup-confirm" class="text-input" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" @bind="_confirmPin" />
+                    <p class="field-hint">Use 4 to 8 digits. A recovery code will be generated after setup.</p>
+                    <button class="button button-primary button-wide" @onclick="ConfigureAsync">Create secure workspace</button>
+                }
+                else if (_mode == "recover")
+                {
+                    <div class="auth-heading">
+                        <span class="eyebrow">ACCOUNT RECOVERY</span>
+                        <h1>Reset your PIN</h1>
+                        <p>Enter the recovery code you saved during setup.</p>
+                    </div>
+                    <label class="field-label" for="recovery-code">Recovery code</label>
+                    <input id="recovery-code" class="text-input" autocomplete="off" @bind="_recoveryCodeInput" />
+                    <label class="field-label" for="recovery-pin">New PIN</label>
+                    <input id="recovery-pin" class="text-input" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" @bind="_pin" />
+                    <label class="field-label" for="recovery-confirm">Confirm new PIN</label>
+                    <input id="recovery-confirm" class="text-input" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" @bind="_confirmPin" />
+                    <button class="button button-primary button-wide" @onclick="ResetPinAsync">Reset PIN</button>
+                    <button class="button button-quiet button-wide" @onclick="ShowLogin">Back to login</button>
+                }
+                else
+                {
+                    <div class="auth-heading">
+                        <span class="eyebrow">PRIVATE WORKSPACE</span>
+                        <h1>Welcome back</h1>
+                        <p>Enter your administrator PIN to continue.</p>
+                    </div>
+                    <label class="field-label" for="login-pin">Administrator PIN</label>
+                    <input id="login-pin" class="text-input" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" @bind="_pin" @onkeydown="HandleLoginKeyDown" />
+                    <button class="button button-primary button-wide" @onclick="LoginAsync">Unlock workspace</button>
+                    <button class="button button-quiet button-wide" @onclick="ShowRecovery">Forgot PIN?</button>
+                }
+
+                @if (!string.IsNullOrWhiteSpace(_error))
+                {
+                    <p class="notice notice-error" role="alert">@_error</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(_message))
+                {
+                    <p class="notice notice-success" role="status">@_message</p>
+                }
+                <p class="auth-footnote">Your records stay on this device.</p>
+            </section>
+        </main>
+    }
+    else
+    {
+        <div class="app-layout">
+            <aside class="app-sidebar">
+                <div class="brand-lockup sidebar-brand">
+                    <div class="brand-mark">SG</div>
+                    <div>
+                        <strong>Student Ledger</strong>
+                        <span>Grade management</span>
+                    </div>
+                </div>
+
+                <span class="nav-caption">WORKSPACE</span>
+                <nav class="primary-nav" aria-label="Main navigation">
+                    <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                        <span class="nav-symbol">⌂</span><span>Overview</span>
+                    </NavLink>
+                    <NavLink class="nav-link" href="students">
+                        <span class="nav-symbol">▤</span><span>Students</span>
+                    </NavLink>
+                    <NavLink class="nav-link" href="settings">
+                        <span class="nav-symbol">⚙</span><span>Preferences</span>
+                    </NavLink>
+                </nav>
+
+                <div class="sidebar-bottom">
+                    <div class="sidebar-user">
+                        <div class="user-avatar">AD</div>
+                        <div class="sidebar-user-copy"><strong>Administrator</strong><span>Local account</span></div>
+                    </div>
+                    <button class="button button-sidebar" @onclick="AuthService.Lock">
+                        <span aria-hidden="true">↪</span> Lock workspace
+                    </button>
+                </div>
+            </aside>
+
+            <div class="app-main">
+                <header class="topbar">
+                    <div>
+                        <span class="eyebrow">STUDENT GRADE MANAGEMENT</span>
+                        <p>Keep every learner moving forward.</p>
+                    </div>
+                    <div class="topbar-status"><span class="status-dot"></span> All changes saved locally</div>
+                </header>
+
+                @if (!string.IsNullOrEmpty(_recoveryCode))
+                {
+                    <section class="recovery-banner" role="status">
+                        <div>
+                            <strong>Save your recovery code somewhere safe</strong>
+                            <p>It is needed if you forget your PIN. It will not be shown again.</p>
+                            <code>@_recoveryCode</code>
+                        </div>
+                        <button class="button button-secondary" @onclick="DismissRecoveryCode">I've saved it</button>
+                    </section>
+                }
+
+                <main class="content-area">@Body</main>
+                <footer class="app-footer">Student Ledger <span>·</span> Private, device-local records</footer>
+            </div>
         </div>
-
-        <article class="content px-4">
-            @Body
-        </article>
-    </main>
+    }
 </div>
+
+@code {
+    private bool _ready;
+    private string _mode = "login";
+    private string _pin = string.Empty;
+    private string _confirmPin = string.Empty;
+    private string _recoveryCodeInput = string.Empty;
+    private string? _recoveryCode;
+    private string? _error;
+    private string? _message;
+
+    protected override async Task OnInitializedAsync()
+    {
+        AuthService.AuthenticationChanged += OnAuthenticationChanged;
+        PreferenceService.Changed += OnPreferenceChanged;
+        _mode = await AuthService.IsConfiguredAsync() ? "login" : "setup";
+        _ready = true;
+    }
+
+    private async Task ConfigureAsync()
+    {
+        _error = null;
+        _message = null;
+        if (_pin != _confirmPin)
+        {
+            _error = "The PIN entries do not match.";
+            return;
+        }
+
+        try
+        {
+            _recoveryCode = await AuthService.ConfigureAsync(_pin);
+            _mode = "login";
+            ClearPinFields();
+        }
+        catch (InvalidOperationException exception)
+        {
+            _error = exception.Message;
+        }
+    }
+
+    private async Task LoginAsync()
+    {
+        _error = null;
+        _message = null;
+        if (!await AuthService.LoginAsync(_pin))
+        {
+            _error = "That PIN is not correct. Try again or use your recovery code.";
+        }
+        else
+        {
+            ClearPinFields();
+        }
+    }
+
+    private async Task ResetPinAsync()
+    {
+        _error = null;
+        _message = null;
+        if (_pin != _confirmPin)
+        {
+            _error = "The new PIN entries do not match.";
+            return;
+        }
+
+        try
+        {
+            if (!await AuthService.ResetPinAsync(_recoveryCodeInput, _pin))
+            {
+                _error = "That recovery code is not valid.";
+                return;
+            }
+
+            _mode = "login";
+            _message = "Your PIN has been reset. Sign in with your new PIN.";
+            _recoveryCodeInput = string.Empty;
+            ClearPinFields();
+        }
+        catch (InvalidOperationException exception)
+        {
+            _error = exception.Message;
+        }
+    }
+
+    private Task HandleLoginKeyDown(KeyboardEventArgs args)
+    {
+        return args.Key == "Enter" ? LoginAsync() : Task.CompletedTask;
+    }
+
+    private void ShowRecovery()
+    {
+        _mode = "recover";
+        _error = null;
+        _message = null;
+        ClearPinFields();
+    }
+
+    private void ShowLogin()
+    {
+        _mode = "login";
+        _error = null;
+        _message = null;
+        _recoveryCodeInput = string.Empty;
+        ClearPinFields();
+    }
+
+    private void ClearPinFields()
+    {
+        _pin = string.Empty;
+        _confirmPin = string.Empty;
+    }
+
+    private void DismissRecoveryCode()
+    {
+        _recoveryCode = null;
+    }
+
+    private void OnAuthenticationChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OnPreferenceChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        AuthService.AuthenticationChanged -= OnAuthenticationChanged;
+        PreferenceService.Changed -= OnPreferenceChanged;
+    }
+}
