@@ -112,11 +112,44 @@ public sealed class StudentStore
 	{
 		if (!File.Exists(_filePath))
 		{
-			return [];
+			var demoStudents = CreateDemoStudents();
+			await WriteAllAsync(demoStudents);
+			return demoStudents;
 		}
 
 		await using var stream = File.OpenRead(_filePath);
 		return await JsonSerializer.DeserializeAsync<List<Student>>(stream, JsonOptions) ?? [];
+	}
+
+	private static List<Student> CreateDemoStudents()
+	{
+		string[] names =
+		[
+			"Aarav Shah", "Maya Patel", "Daniel Kim", "Leila Ahmed",
+			"Ravi Perera", "Sofia Martinez", "Ethan Brooks", "Amara Okafor",
+			"Oliver Chen", "Priya Nair", "Noah Wilson", "Zara Hussain"
+		];
+		string[] courses = ["BSc Computer Science", "BSc Data Science", "BEng Software Engineering"];
+		var now = DateTimeOffset.UtcNow;
+
+		return names.Select((name, index) => new Student
+		{
+			Id = Guid.NewGuid(),
+			StudentNumber = $"STU-2026-{index + 1:000}",
+			FullName = name,
+			Email = $"student{index + 1:000}@example.edu",
+			Course = courses[index % courses.Length],
+			ClassCode = courses[index % courses.Length] switch
+			{
+				"BSc Computer Science" => index % 2 == 0 ? "CS-2A" : "CS-2B",
+				"BSc Data Science" => "DS-1A",
+				_ => "SE-1A"
+			},
+			YearOfStudy = index % 3 + 1,
+			IsActive = index < 10,
+			CreatedAtUtc = now.AddDays(-index * 3),
+			UpdatedAtUtc = now.AddDays(-index * 3)
+		}).ToList();
 	}
 
 	private async Task WriteAllAsync(List<Student> students)

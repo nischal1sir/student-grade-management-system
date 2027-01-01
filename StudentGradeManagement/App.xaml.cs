@@ -9,6 +9,6 @@ public partial class App : Application
 
 	protected override Window CreateWindow(IActivationState? activationState)
 	{
-		return new Window(new MainPage()) { Title = "StudentGradeManagement" };
+		return new Window(new MainPage()) { Title = "SGMS · Student Grade Management" };
 	}
 }
