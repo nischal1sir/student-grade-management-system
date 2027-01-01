@@ -116,63 +116,38 @@
     else
     {
         <div class="app-layout">
-            <aside class="app-sidebar">
-                <div class="brand-lockup sidebar-brand">
-                    <div class="brand-mark">SG</div>
-                    <div>
-                        <strong>Student Ledger</strong>
-                        <span>Grade management</span>
-                    </div>
-                </div>
-
-                <span class="nav-caption">WORKSPACE</span>
-                <nav class="primary-nav" aria-label="Main navigation">
-                    <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
-                        <span class="nav-symbol">⌂</span><span>Overview</span>
-                    </NavLink>
-                    <NavLink class="nav-link" href="students">
-                        <span class="nav-symbol">▤</span><span>Students</span>
-                    </NavLink>
-                    <NavLink class="nav-link" href="settings">
-                        <span class="nav-symbol">⚙</span><span>Preferences</span>
-                    </NavLink>
+            <header class="workspace-topbar">
+                <nav class="workflow-nav" aria-label="Gradebook workflow">
+                    <NavLink href="students">Set up</NavLink>
+                    <span class="workflow-unavailable" aria-disabled="true" title="Marks entry is not implemented yet">Record</span>
+                    <NavLink href="" Match="NavLinkMatch.All">Review</NavLink>
+                    <span class="workflow-unavailable" aria-disabled="true" title="Reports are not implemented yet">Share</span>
                 </nav>
-
-                <div class="sidebar-bottom">
-                    <div class="sidebar-user">
-                        <div class="user-avatar">AD</div>
-                        <div class="sidebar-user-copy"><strong>Administrator</strong><span>Local account</span></div>
-                    </div>
-                    <button class="button button-sidebar" @onclick="AuthService.Lock">
-                        <span aria-hidden="true">↪</span> Lock workspace
+                <div class="workspace-actions">
+                    <NavLink href="settings">Settings</NavLink>
+                    <button class="workspace-action-button" @onclick="AuthService.Lock">Lock</button>
+                    <button class="theme-icon-button" title="Toggle light and dark theme" aria-label="Toggle light and dark theme" @onclick="ToggleTheme">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 3a9 9 0 1 0 9 9h-9z" />
+                            <path d="M15 3.5A9 9 0 0 1 20.5 9H15z" />
+                        </svg>
                     </button>
                 </div>
-            </aside>
+            </header>
 
-            <div class="app-main">
-                <header class="topbar">
+            @if (!string.IsNullOrEmpty(_recoveryCode))
+            {
+                <section class="recovery-banner" role="status">
                     <div>
-                        <span class="eyebrow">STUDENT GRADE MANAGEMENT</span>
-                        <p>Keep every learner moving forward.</p>
+                        <strong>Save your recovery code somewhere safe</strong>
+                        <p>It replaces your password and PIN if you lose access. It will not be shown again.</p>
+                        <code>@_recoveryCode</code>
                     </div>
-                    <div class="topbar-status"><span class="status-dot"></span> All changes saved locally</div>
-                </header>
+                    <button class="button button-secondary" @onclick="DismissRecoveryCode">I've saved it</button>
+                </section>
+            }
 
-                @if (!string.IsNullOrEmpty(_recoveryCode))
-                {
-                    <section class="recovery-banner" role="status">
-                        <div>
-                            <strong>Save your recovery code somewhere safe</strong>
-                            <p>It replaces your password and PIN if you lose access. It will not be shown again.</p>
-                            <code>@_recoveryCode</code>
-                        </div>
-                        <button class="button button-secondary" @onclick="DismissRecoveryCode">I've saved it</button>
-                    </section>
-                }
-
-                <main class="content-area">@Body</main>
-                <footer class="app-footer">Student Ledger <span>·</span> Private, device-local records</footer>
-            </div>
+            <main class="content-area">@Body</main>
         </div>
     }
 </div>

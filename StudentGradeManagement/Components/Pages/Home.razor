@@ -1,131 +1,214 @@
 @page "/"
 @inject StudentStore StudentStore
 
-<PageTitle>Overview · Student Ledger</PageTitle>
+<PageTitle>Dashboard · SGMS</PageTitle>
 
-<section class="page-heading">
-    <div>
-        <span class="eyebrow">OVERVIEW</span>
-        <h1>Your school at a glance</h1>
-        <p>A clear view of your student community, all in one place.</p>
-    </div>
-    <NavLink class="button button-primary" href="students">Manage students <span aria-hidden="true">→</span></NavLink>
+<section class="page-title-row dashboard-heading">
+    <h1>Dashboard</h1>
+    <nav class="page-switch" aria-label="Review pages">
+        <NavLink href="" Match="NavLinkMatch.All">Dashboard</NavLink>
+        <span class="tab-unavailable" aria-disabled="true" title="Academic history is not implemented yet">Academic History</span>
+    </nav>
 </section>
 
-<section class="stats-grid" aria-label="Student statistics">
-    <article class="stat-card">
-        <div class="stat-topline"><span class="stat-label">Total students</span><span class="stat-icon stat-icon-blue">01</span></div>
-        <strong class="stat-value">@_students.Count</strong>
-        <span class="stat-detail">All student records</span>
+<section class="dashboard-tools" aria-label="Dashboard filters">
+    <label class="search-box">
+        <svg class="table-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
+        <input type="search" placeholder="Search students, subjects, or IDs" aria-label="Search dashboard" readonly title="Dashboard search is a visual prototype." />
+    </label>
+    <select class="select-control" aria-label="Academic semester" disabled title="Dashboard filters are a visual prototype.">
+        <option>Fall 2026 (Semester 2)</option>
+    </select>
+    <select class="select-control" aria-label="Class cohort" disabled title="Dashboard filters are a visual prototype.">
+        <option>All Classes (@_activeStudentCount Students)</option>
+    </select>
+    <span class="filter-spacer"></span>
+    <button class="button button-primary prototype-control" disabled title="Marks entry is not implemented yet">
+        <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16M7 16l3-3 3 2 5-6" /><path d="M15 9h3v3" /></svg>
+        Enter Marks
+    </button>
+    <button class="button button-secondary prototype-control" disabled title="PDF reports are not implemented yet">
+        <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l4 4v14H7z" /><path d="M15 3v5h5M10 13h6M10 17h6" /></svg>
+        Export PDF
+    </button>
+</section>
+
+<section class="metric-grid" aria-label="Academic performance summary">
+    <article class="metric-card">
+        <div class="metric-card-top">
+            <span class="metric-label">Class Average</span>
+            <span class="metric-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5z" /><path d="M8 15v2M12 11v6M16 8v9" /></svg>
+            </span>
+        </div>
+        <strong>76.4%</strong>
+        <span class="metric-foot positive">+2.8% vs Semester 1</span>
     </article>
-    <article class="stat-card">
-        <div class="stat-topline"><span class="stat-label">Active students</span><span class="stat-icon stat-icon-green">✓</span></div>
-        <strong class="stat-value">@_students.Count(student => student.IsActive)</strong>
-        <span class="stat-detail">Currently enrolled</span>
+    <article class="metric-card">
+        <div class="metric-card-top">
+            <span class="metric-label">Highest / Lowest Marks</span>
+            <span class="metric-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 18V6m0 0L5 9m3-3 3 3M16 6v12m0 0 3-3m-3 3-3-3" /></svg>
+            </span>
+        </div>
+        <strong>96.5% <small>/ 28.0%</small></strong>
+        <span class="metric-foot">Range: 68.5 percentage pts</span>
     </article>
-    <article class="stat-card">
-        <div class="stat-topline"><span class="stat-label">Inactive students</span><span class="stat-icon stat-icon-amber">—</span></div>
-        <strong class="stat-value">@_students.Count(student => !student.IsActive)</strong>
-        <span class="stat-detail">Archived, not deleted</span>
+    <article class="metric-card">
+        <div class="metric-card-top">
+            <span class="metric-label">Pass / Fail Rate</span>
+            <span class="metric-icon metric-icon-success">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="m8 12 2.5 2.5L16 9" /></svg>
+            </span>
+        </div>
+        <strong>85.7% <small class="negative">/ 14.3%</small></strong>
+        <span class="metric-foot">36 Passed · 6 Failed (&lt;40%)</span>
     </article>
-    <article class="stat-card">
-        <div class="stat-topline"><span class="stat-label">Courses represented</span><span class="stat-icon stat-icon-violet">▤</span></div>
-        <strong class="stat-value">@_students.Select(student => student.Course).Distinct(StringComparer.OrdinalIgnoreCase).Count()</strong>
-        <span class="stat-detail">Across your student list</span>
+    <article class="metric-card">
+        <div class="metric-card-top">
+            <span class="metric-label">Most Common Grade</span>
+            <span class="metric-icon metric-icon-warning">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="6" /><path d="m8 14-1 7 5-3 5 3-1-7" /><path d="m10 9 1.3 1.3L14 7.5" /></svg>
+            </span>
+        </div>
+        <strong>A- <small>(31.0%)</small></strong>
+        <span class="metric-foot">13 students in 75–84.9% band</span>
     </article>
 </section>
 
-<section class="dashboard-grid">
-    <article class="panel enrollment-panel">
+<section class="dashboard-panels">
+    <article class="panel chart-panel">
         <div class="panel-heading">
-            <div>
-                <span class="eyebrow">ENROLLMENT</span>
-                <h2>Student status</h2>
-            </div>
-            <NavLink class="text-link" href="students">View roster <span aria-hidden="true">→</span></NavLink>
+            <h2>Grade Distribution</h2>
+            <span class="panel-meta">42 Total Results</span>
         </div>
-        <div class="enrollment-total"><strong>@_students.Count</strong><span>total records</span></div>
-        <div class="progress-track" role="img" aria-label="@_activeCount of @_students.Count students are active">
-            <div class="progress-value" style="width:@(ActivePercentage)%"></div>
-        </div>
-        <div class="progress-legend">
-            <span><i class="legend-dot legend-active"></i> Active <strong>@_activeCount</strong></span>
-            <span><i class="legend-dot legend-inactive"></i> Inactive <strong>@(_students.Count - _activeCount)</strong></span>
-        </div>
-    </article>
-
-    <article class="panel quick-note">
-        <div class="note-mark">✦</div>
-        <span class="eyebrow">A GOOD PLACE TO START</span>
-        <h2>Build your student directory</h2>
-        <p>Add student profiles to keep names, courses and contact details together. You can update or deactivate records at any time.</p>
-        <NavLink class="text-link" href="students">Open student management <span aria-hidden="true">→</span></NavLink>
-    </article>
-</section>
-
-<section class="panel recent-panel">
-    <div class="panel-heading">
-        <div>
-            <span class="eyebrow">DIRECTORY</span>
-            <h2>Recently added students</h2>
-        </div>
-        <NavLink class="text-link" href="students">See all students <span aria-hidden="true">→</span></NavLink>
-    </div>
-
-    @if (_recentStudents.Count == 0)
-    {
-        <div class="empty-state compact-empty">
-            <div class="empty-mark">＋</div>
-            <strong>Your directory is ready</strong>
-            <p>Add your first student to see their profile here.</p>
-            <NavLink class="button button-secondary" href="students">Add a student</NavLink>
-        </div>
-    }
-    else
-    {
-        <div class="recent-list">
-            @foreach (var student in _recentStudents)
+        <div class="distribution-list">
+            @foreach (var grade in GradeDistribution)
             {
-                <div class="recent-row">
-                    @if (!string.IsNullOrEmpty(student.ProfilePictureDataUrl))
-                    {
-                        <img class="avatar avatar-image" src="@student.ProfilePictureDataUrl" alt="" />
-                    }
-                    else
-                    {
-                        <div class="avatar">@Initials(student.FullName)</div>
-                    }
-                    <div class="recent-person">
-                        <strong>@student.FullName</strong>
-                        <span>@student.StudentNumber · @student.Course</span>
+                <div class="distribution-row">
+                    <strong>@grade.Grade</strong>
+                    <span class="distribution-range">@grade.Range</span>
+                    <div class="bar-track" role="img" aria-label="@grade.Grade: @grade.Percentage percent">
+                        <div class="bar-value" style="width: @($"{grade.Percentage}%")"></div>
                     </div>
-                    <span class="status-pill @(student.IsActive ? "status-active" : "status-inactive")">
-                        @(student.IsActive ? "Active" : "Inactive")
-                    </span>
+                    <span class="distribution-count">@grade.Count <small>(@grade.Percentage%)</small></span>
                 </div>
             }
         </div>
-    }
+    </article>
+
+    <article class="panel trends-panel">
+        <div class="panel-heading">
+            <h2>Subject Performance &amp; Trends</h2>
+            <span class="panel-meta">Avg % vs Prior Term</span>
+        </div>
+        <div class="subject-trends">
+            @foreach (var subject in SubjectTrends)
+            {
+                <div class="subject-trend-row">
+                    <div>
+                        <strong>@subject.Name</strong>
+                        <span>@subject.Detail</span>
+                    </div>
+                    <div class="trend-score">
+                        <strong>@subject.Average</strong>
+                        <span class="@subject.TrendClass">@subject.Trend</span>
+                    </div>
+                </div>
+            }
+        </div>
+    </article>
+</section>
+
+<section class="dashboard-panels people-panels">
+    <article class="panel people-panel">
+        <div class="panel-heading">
+            <h2>Top Performers</h2>
+            <span class="badge badge-pass">GPA ≥ 3.70</span>
+        </div>
+        @foreach (var student in TopPerformers)
+        {
+            <div class="person-row">
+                <div class="avatar" aria-hidden="true">@Initials(student.Name)</div>
+                <div class="person-copy">
+                    <strong>@student.Name</strong>
+                    <span>@student.Id · @student.Class</span>
+                </div>
+                <div class="person-grade">
+                    <strong>@student.Score (@student.Grade)</strong>
+                    <span>CGPA @student.Gpa</span>
+                </div>
+            </div>
+        }
+    </article>
+
+    <article class="panel people-panel">
+        <div class="panel-heading">
+            <h2>Students Needing Support</h2>
+            <span class="badge badge-risk">Below 50%</span>
+        </div>
+        @foreach (var student in StudentsNeedingSupport)
+        {
+            <div class="person-row">
+                <div class="avatar avatar-risk" aria-hidden="true">@Initials(student.Name)</div>
+                <div class="person-copy">
+                    <strong>@student.Name</strong>
+                    <span>@student.Id · @student.Class · @student.Note</span>
+                </div>
+                <div class="person-grade risk-score">
+                    <strong>@student.Score (@student.Grade)</strong>
+                    <span>@student.Status</span>
+                </div>
+            </div>
+        }
+    </article>
 </section>
 
 @code {
-    private IReadOnlyList<Student> _students = [];
-    private IReadOnlyList<Student> _recentStudents = [];
-    private int _activeCount;
-    private double ActivePercentage => _students.Count == 0 ? 0 : (double)_activeCount / _students.Count * 100;
+    private static readonly GradePreview[] GradeDistribution =
+    [
+        new("A", "85+", 10, 24),
+        new("A−", "75+", 13, 31),
+        new("B", "65+", 8, 19),
+        new("C", "50+", 3, 7),
+        new("D", "40+", 2, 5),
+        new("F", "<40", 6, 14)
+    ];
+
+    private static readonly SubjectPreview[] SubjectTrends =
+    [
+        new("CS201 — Data Structures & Algorithms", "Pass rate 88% · 42 students", "78.2%", "+3.4%", "positive"),
+        new("CS204 — Database Systems", "Pass rate 91% · 42 students", "80.6%", "+1.9%", "positive"),
+        new("SE102 — Object-Oriented Design", "Pass rate 79% · 28 students", "71.5%", "−1.2%", "negative"),
+        new("DS301 — Applied Machine Learning", "Pass rate 84% · 24 students", "75.3%", "+4.1%", "positive")
+    ];
+
+    private static readonly PerformerPreview[] TopPerformers =
+    [
+        new("Aayush Rai", "STU-2026-001", "CS-2A", "91.4%", "A", "3.92"),
+        new("Sugam Magar", "STU-2026-003", "CS-2A", "88.5%", "A", "3.85"),
+        new("Bibek Chaudhary", "STU-2026-002", "CS-2A", "82.0%", "A−", "3.68")
+    ];
+
+    private static readonly SupportPreview[] StudentsNeedingSupport =
+    [
+        new("Gyan Dan Rai", "STU-2026-004", "CS-2B", "Missing Practical", "36.5%", "F", "At Risk"),
+        new("Girish Katwal", "STU-2026-006", "CS-2B", "Low Exam Score", "44.0%", "D", "Borderline")
+    ];
+
+    private int _activeStudentCount;
 
     protected override async Task OnInitializedAsync()
     {
-        _students = await StudentStore.GetAllAsync();
-        _activeCount = _students.Count(student => student.IsActive);
-        _recentStudents = _students
-            .OrderByDescending(student => student.CreatedAtUtc)
-            .Take(4)
-            .ToArray();
+        var students = await StudentStore.GetAllAsync();
+        _activeStudentCount = students.Count(student => student.IsActive);
     }
 
-    private static string Initials(string name)
-    {
-        return string.Join("", name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(part => part[0])).ToUpperInvariant();
-    }
+    private static string Initials(string name) =>
+        string.Join("", name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(part => part[0])).ToUpperInvariant();
+
+    private sealed record GradePreview(string Grade, string Range, int Count, int Percentage);
+    private sealed record SubjectPreview(string Name, string Detail, string Average, string Trend, string TrendClass);
+    private sealed record PerformerPreview(string Name, string Id, string Class, string Score, string Grade, string Gpa);
+    private sealed record SupportPreview(string Name, string Id, string Class, string Note, string Score, string Grade, string Status);
 }
