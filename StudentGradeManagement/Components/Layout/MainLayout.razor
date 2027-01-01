@@ -3,77 +3,115 @@
 @inject AuthService AuthService
 @inject PreferenceService PreferenceService
 
-<div class="app-frame" data-theme="@PreferenceService.Theme">
+<div class="app-frame min-h-screen bg-[var(--page)] text-[var(--text)]" data-theme="@PreferenceService.Theme" data-accent="@PreferenceService.Accent">
     @if (!_ready)
     {
-        <div class="loading-screen">Opening your workspace...</div>
+        <div class="loading-screen min-h-screen grid place-items-center text-[var(--muted)]">Opening your workspace...</div>
     }
     else if (!AuthService.IsAuthenticated)
     {
-        <main class="auth-stage">
-            <section class="auth-card">
+        <div class="auth-page">
+            <header class="auth-topbar">
                 <div class="brand-lockup">
                     <div class="brand-mark">SG</div>
-                    <div>
-                        <strong>Student Ledger</strong>
-                        <span>Grade management</span>
-                    </div>
+                    <div><strong>SGMS</strong><span>Student Grade Management · Single-Teacher Vault</span></div>
                 </div>
+                <div class="auth-top-actions">
+                    <span class="vault-tag">Local demo workspace</span>
+                    <button class="button button-secondary" @onclick="ToggleTheme">◐ Theme</button>
+                </div>
+            </header>
 
-                @if (_mode == "setup")
-                {
-                    <div class="auth-heading">
-                        <span class="eyebrow">WELCOME</span>
-                        <h1>Secure your workspace</h1>
-                        <p>Create an administrator PIN to protect student records.</p>
+            <main class="auth-center">
+                <section class="auth-card">
+                    <div class="auth-brand-panel">
+                        <span class="vault-pill">◉ &nbsp; Offline-first prototype</span>
+                        <h1>SGMS</h1>
+                        <p>Manage students, subjects and marks in a single teacher workspace. Demo academic data stays in memory until database setup.</p>
+                        <div class="teacher-card">
+                            <div class="teacher-avatar">T</div>
+                            <div><strong>@(_username.Length == 0 ? "Teacher account" : _username)</strong><span>Teacher · Local workspace</span></div>
+                        </div>
+                        <div class="auth-statline"><span>ACADEMIC YEAR</span><strong>2026–2027</strong><span class="auth-stat-separator"></span><span>DEMO STUDENTS</span><strong>12</strong></div>
                     </div>
-                    <label class="field-label" for="setup-pin">Create PIN</label>
-                    <input id="setup-pin" class="text-input" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" @bind="_pin" />
-                    <label class="field-label" for="setup-confirm">Confirm PIN</label>
-                    <input id="setup-confirm" class="text-input" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" @bind="_confirmPin" />
-                    <p class="field-hint">Use 4 to 8 digits. A recovery code will be generated after setup.</p>
-                    <button class="button button-primary button-wide" @onclick="ConfigureAsync">Create secure workspace</button>
-                }
-                else if (_mode == "recover")
-                {
-                    <div class="auth-heading">
-                        <span class="eyebrow">ACCOUNT RECOVERY</span>
-                        <h1>Reset your PIN</h1>
-                        <p>Enter the recovery code you saved during setup.</p>
-                    </div>
-                    <label class="field-label" for="recovery-code">Recovery code</label>
-                    <input id="recovery-code" class="text-input" autocomplete="off" @bind="_recoveryCodeInput" />
-                    <label class="field-label" for="recovery-pin">New PIN</label>
-                    <input id="recovery-pin" class="text-input" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" @bind="_pin" />
-                    <label class="field-label" for="recovery-confirm">Confirm new PIN</label>
-                    <input id="recovery-confirm" class="text-input" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" @bind="_confirmPin" />
-                    <button class="button button-primary button-wide" @onclick="ResetPinAsync">Reset PIN</button>
-                    <button class="button button-quiet button-wide" @onclick="ShowLogin">Back to login</button>
-                }
-                else
-                {
-                    <div class="auth-heading">
-                        <span class="eyebrow">PRIVATE WORKSPACE</span>
-                        <h1>Welcome back</h1>
-                        <p>Enter your administrator PIN to continue.</p>
-                    </div>
-                    <label class="field-label" for="login-pin">Administrator PIN</label>
-                    <input id="login-pin" class="text-input" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" @bind="_pin" @onkeydown="HandleLoginKeyDown" />
-                    <button class="button button-primary button-wide" @onclick="LoginAsync">Unlock workspace</button>
-                    <button class="button button-quiet button-wide" @onclick="ShowRecovery">Forgot PIN?</button>
-                }
 
-                @if (!string.IsNullOrWhiteSpace(_error))
-                {
-                    <p class="notice notice-error" role="alert">@_error</p>
-                }
-                @if (!string.IsNullOrWhiteSpace(_message))
-                {
-                    <p class="notice notice-success" role="status">@_message</p>
-                }
-                <p class="auth-footnote">Your records stay on this device.</p>
-            </section>
-        </main>
+                    <div class="auth-form-panel">
+                        @if (_mode == "setup")
+                        {
+                            <div class="auth-heading">
+                                <h2>Create your teacher vault</h2>
+                                <p>Set a username, password and 4-digit quick PIN for local access.</p>
+                            </div>
+                            <label class="field-label" for="setup-username">Username</label>
+                            <input id="setup-username" class="text-input" autocomplete="username" @bind="_username" />
+                            <label class="field-label" for="setup-password">Password</label>
+                            <input id="setup-password" class="text-input" type="password" autocomplete="new-password" @bind="_password" />
+                            <label class="field-label" for="setup-confirm-password">Confirm password</label>
+                            <input id="setup-confirm-password" class="text-input" type="password" autocomplete="new-password" @bind="_confirmPassword" />
+                            <label class="field-label" for="setup-pin">4-digit quick PIN</label>
+                            <input id="setup-pin" class="text-input" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" @bind="_pin" />
+                            <label class="field-label" for="setup-confirm-pin">Confirm PIN</label>
+                            <input id="setup-confirm-pin" class="text-input" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" @bind="_confirmPin" />
+                            <button class="button button-primary button-wide auth-submit" @onclick="ConfigureAsync">Create local workspace</button>
+                        }
+                        else if (_mode == "recover")
+                        {
+                            <div class="auth-heading">
+                                <h2>Recover teacher access</h2>
+                                <p>Use the recovery code saved during setup to replace your password and PIN.</p>
+                            </div>
+                            <label class="field-label" for="recovery-code">Recovery code</label>
+                            <input id="recovery-code" class="text-input" autocomplete="off" @bind="_recoveryCodeInput" />
+                            <label class="field-label" for="recovery-password">New password</label>
+                            <input id="recovery-password" class="text-input" type="password" autocomplete="new-password" @bind="_password" />
+                            <label class="field-label" for="recovery-confirm-password">Confirm new password</label>
+                            <input id="recovery-confirm-password" class="text-input" type="password" autocomplete="new-password" @bind="_confirmPassword" />
+                            <label class="field-label" for="recovery-pin">New quick PIN</label>
+                            <input id="recovery-pin" class="text-input" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" @bind="_pin" />
+                            <label class="field-label" for="recovery-confirm-pin">Confirm new PIN</label>
+                            <input id="recovery-confirm-pin" class="text-input" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password" @bind="_confirmPin" />
+                            <button class="button button-primary button-wide auth-submit" @onclick="ResetCredentialsAsync">Reset credentials</button>
+                            <button class="button button-quiet button-wide" @onclick="ShowLogin">Back to sign in</button>
+                        }
+                        else
+                        {
+                            <div class="auth-heading">
+                                <h2>Teacher sign in</h2>
+                                <p>Unlock your local gradebook with your password or quick PIN.</p>
+                            </div>
+                            <div class="auth-tabs" role="group" aria-label="Choose sign-in method">
+                                <button class="auth-tab @(_loginMethod == "password" ? "selected" : string.Empty)" aria-pressed="@(_loginMethod == "password")" @onclick='() => SelectLoginMethod("password")'>Password</button>
+                                <button class="auth-tab @(_loginMethod == "pin" ? "selected" : string.Empty)" aria-pressed="@(_loginMethod == "pin")" @onclick='() => SelectLoginMethod("pin")'>Quick PIN</button>
+                            </div>
+                            @if (_loginMethod == "password")
+                            {
+                                <label class="field-label" for="login-username">Username</label>
+                                <input id="login-username" class="text-input" autocomplete="username" @bind="_username" />
+                                <label class="field-label" for="login-password">Password</label>
+                                <input id="login-password" class="text-input" type="password" autocomplete="current-password" @bind="_password" @onkeydown="HandlePasswordKeyDown" />
+                            }
+                            else
+                            {
+                                <label class="field-label" for="login-pin">4-digit quick PIN</label>
+                                <input id="login-pin" class="text-input pin-input" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password" @bind="_pin" @onkeydown="HandlePinKeyDown" />
+                            }
+                            <button class="button button-primary button-wide auth-submit" @onclick="LoginAsync">↪ &nbsp; Unlock app</button>
+                            <button class="text-link auth-recovery-link" @onclick="ShowRecovery">Forgot password or PIN?</button>
+                        }
+
+                        @if (!string.IsNullOrWhiteSpace(_error))
+                        {
+                            <p class="notice notice-error" role="alert">@_error</p>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(_message))
+                        {
+                            <p class="notice notice-success" role="status">@_message</p>
+                        }
+                    </div>
+                </section>
+            </main>
+            <footer class="auth-footer">Offline-first .NET MAUI Blazor Hybrid · Demo data only · No database connected</footer>
+        </div>
     }
     else
     {
@@ -125,7 +163,7 @@
                     <section class="recovery-banner" role="status">
                         <div>
                             <strong>Save your recovery code somewhere safe</strong>
-                            <p>It is needed if you forget your PIN. It will not be shown again.</p>
+                            <p>It replaces your password and PIN if you lose access. It will not be shown again.</p>
                             <code>@_recoveryCode</code>
                         </div>
                         <button class="button button-secondary" @onclick="DismissRecoveryCode">I've saved it</button>
@@ -142,6 +180,10 @@
 @code {
     private bool _ready;
     private string _mode = "login";
+    private string _loginMethod = "password";
+    private string _username = string.Empty;
+    private string _password = string.Empty;
+    private string _confirmPassword = string.Empty;
     private string _pin = string.Empty;
     private string _confirmPin = string.Empty;
     private string _recoveryCodeInput = string.Empty;
@@ -153,7 +195,9 @@
     {
         AuthService.AuthenticationChanged += OnAuthenticationChanged;
         PreferenceService.Changed += OnPreferenceChanged;
-        _mode = await AuthService.IsConfiguredAsync() ? "login" : "setup";
+        var configured = await AuthService.IsConfiguredAsync();
+        _mode = configured ? "login" : "setup";
+        _username = await AuthService.GetUsernameAsync();
         _ready = true;
     }
 
@@ -166,12 +210,18 @@
             _error = "The PIN entries do not match.";
             return;
         }
+        if (_password != _confirmPassword)
+        {
+            _error = "The password entries do not match.";
+            return;
+        }
 
         try
         {
-            _recoveryCode = await AuthService.ConfigureAsync(_pin);
+            _recoveryCode = await AuthService.ConfigureAsync(_username, _password, _pin);
             _mode = "login";
-            ClearPinFields();
+            _loginMethod = "pin";
+            ClearSecrets();
         }
         catch (InvalidOperationException exception)
         {
@@ -183,38 +233,48 @@
     {
         _error = null;
         _message = null;
-        if (!await AuthService.LoginAsync(_pin))
+        var authenticated = _loginMethod == "password"
+            ? await AuthService.LoginWithPasswordAsync(_username, _password)
+            : await AuthService.LoginAsync(_pin);
+        if (!authenticated)
         {
-            _error = "That PIN is not correct. Try again or use your recovery code.";
+            _error = _loginMethod == "password"
+                ? "Username or password is incorrect."
+                : "That PIN is not correct. Try again or use account recovery.";
+            return;
         }
-        else
-        {
-            ClearPinFields();
-        }
+
+        _username = await AuthService.GetUsernameAsync();
+        ClearSecrets();
     }
 
-    private async Task ResetPinAsync()
+    private async Task ResetCredentialsAsync()
     {
         _error = null;
-        _message = null;
         if (_pin != _confirmPin)
         {
             _error = "The new PIN entries do not match.";
             return;
         }
+        if (_password != _confirmPassword)
+        {
+            _error = "The new password entries do not match.";
+            return;
+        }
 
         try
         {
-            if (!await AuthService.ResetPinAsync(_recoveryCodeInput, _pin))
+            if (!await AuthService.ResetCredentialsAsync(_recoveryCodeInput, _password, _pin))
             {
                 _error = "That recovery code is not valid.";
                 return;
             }
 
             _mode = "login";
-            _message = "Your PIN has been reset. Sign in with your new PIN.";
+            _loginMethod = "password";
+            _message = "Credentials reset. Sign in with your new password or quick PIN.";
             _recoveryCodeInput = string.Empty;
-            ClearPinFields();
+            ClearSecrets();
         }
         catch (InvalidOperationException exception)
         {
@@ -222,9 +282,16 @@
         }
     }
 
-    private Task HandleLoginKeyDown(KeyboardEventArgs args)
+    private Task HandlePasswordKeyDown(KeyboardEventArgs args) =>
+        args.Key == "Enter" ? LoginAsync() : Task.CompletedTask;
+
+    private Task HandlePinKeyDown(KeyboardEventArgs args) =>
+        args.Key == "Enter" ? LoginAsync() : Task.CompletedTask;
+
+    private void SelectLoginMethod(string method)
     {
-        return args.Key == "Enter" ? LoginAsync() : Task.CompletedTask;
+        _loginMethod = method;
+        _error = null;
     }
 
     private void ShowRecovery()
@@ -232,7 +299,7 @@
         _mode = "recover";
         _error = null;
         _message = null;
-        ClearPinFields();
+        ClearSecrets();
     }
 
     private void ShowLogin()
@@ -241,29 +308,24 @@
         _error = null;
         _message = null;
         _recoveryCodeInput = string.Empty;
-        ClearPinFields();
+        ClearSecrets();
     }
 
-    private void ClearPinFields()
+    private void ClearSecrets()
     {
+        _password = string.Empty;
+        _confirmPassword = string.Empty;
         _pin = string.Empty;
         _confirmPin = string.Empty;
     }
 
-    private void DismissRecoveryCode()
-    {
-        _recoveryCode = null;
-    }
+    private void ToggleTheme() =>
+        PreferenceService.SetTheme(PreferenceService.Theme == "light" ? "dark" : "light");
 
-    private void OnAuthenticationChanged()
-    {
-        _ = InvokeAsync(StateHasChanged);
-    }
+    private void DismissRecoveryCode() => _recoveryCode = null;
 
-    private void OnPreferenceChanged()
-    {
-        _ = InvokeAsync(StateHasChanged);
-    }
+    private void OnAuthenticationChanged() => _ = InvokeAsync(StateHasChanged);
+    private void OnPreferenceChanged() => _ = InvokeAsync(StateHasChanged);
 
     public void Dispose()
     {

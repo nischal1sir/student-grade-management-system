@@ -10,20 +10,40 @@
         <h1>Students</h1>
         <p>Manage profiles, keep records up to date and track enrollment.</p>
     </div>
+    <div class="table-footer">
+        <span>Showing @PageStart–@PageEnd of @VisibleStudents.Count students</span>
+        <div class="pagination">
+            <button class="page-button" @onclick="PreviousPage" disabled="@(_page == 1)">Prev</button>
+            <span>@_page</span>
+            @for (var page = 1; page <= TotalPages; page++)
+            {
+                var targetPage = page;
+                <button class="page-button @(targetPage == _page ? "selected" : string.Empty)" @onclick="() => SetPage(targetPage)">@targetPage</button>
+            }
+            <button class="page-button" @onclick="NextPage" disabled="@(_page >= TotalPages)">Next</button>
+        </div>
+    </div>
     <button class="button button-primary" @onclick="StartNewStudent"><span aria-hidden="true">＋</span> Add student</button>
 </section>
 
 <section class="panel directory-panel">
     <div class="directory-toolbar">
         <div class="filter-tabs" role="group" aria-label="Filter students">
-            <button class="filter-tab @(FilterClass("all"))" @onclick="ShowAll">All <span>@_students.Count</span></button>
-            <button class="filter-tab @(FilterClass("active"))" @onclick="ShowActive">Active <span>@_students.Count(student => student.IsActive)</span></button>
-            <button class="filter-tab @(FilterClass("inactive"))" @onclick="ShowInactive">Inactive <span>@_students.Count(student => !student.IsActive)</span></button>
+            <button class="filter-tab @(FilterClass("all"))" @onclick="ShowAll">All <span>@CountForFilter("all")</span></button>
+            <button class="filter-tab @(FilterClass("active"))" @onclick="ShowActive">Active <span>@CountForFilter("active")</span></button>
+            <button class="filter-tab @(FilterClass("inactive"))" @onclick="ShowInactive">Inactive <span>@CountForFilter("inactive")</span></button>
         </div>
         <label class="search-box">
             <span aria-hidden="true">⌕</span>
-            <input type="search" placeholder="Search students..." @bind="_search" @bind:event="oninput" aria-label="Search students" />
+            <input type="search" placeholder="Search name or ID..." @bind="_search" @bind:event="oninput" @bind:after="ResetPage" aria-label="Search students" />
         </label>
+        <select class="select-control" @bind="_selectedCourse" @bind:after="ResetPage">
+            <option value="All Programmes">All Programmes</option>
+            @foreach (var course in _students.Select(student => student.Course).Distinct())
+            {
+                <option>@course</option>
+            }
+        </select>
     </div>
 
     @if (!string.IsNullOrWhiteSpace(_pageError))
@@ -50,15 +70,14 @@
                 <thead>
                     <tr>
                         <th scope="col">Student</th>
-                        <th scope="col">Student number</th>
-                        <th scope="col">Course</th>
-                        <th scope="col">Year</th>
+                        <th scope="col">Student ID</th>
+                        <th scope="col">Programme & Class</th>
                         <th scope="col">Status</th>
                         <th scope="col"><span class="visually-hidden">Actions</span></th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach (var student in VisibleStudents)
+                    @foreach (var student in PagedStudents)
                     {
                         <tr @key="student.Id">
                             <td>
@@ -78,8 +97,7 @@
                                 </div>
                             </td>
                             <td><span class="student-number">@student.StudentNumber</span></td>
-                            <td>@student.Course</td>
-                            <td>Year @student.YearOfStudy</td>
+                            <td>@student.Course<span class="cell-subtitle">@student.ClassCode · Year @student.YearOfStudy</span></td>
                             <td><span class="status-pill @(student.IsActive ? "status-active" : "status-inactive")">@(student.IsActive ? "Active" : "Inactive")</span></td>
                             <td>
                                 <div class="row-actions">
@@ -146,6 +164,10 @@
                     <input class="text-input" @bind="_draft.Course" maxlength="120" required />
                 </label>
                 <label class="form-field">
+                    <span>Class code</span>
+                    <input class="text-input" @bind="_draft.ClassCode" maxlength="24" />
+                </label>
+                <label class="form-field">
                     <span>Year of study</span>
                     <select class="text-input" @bind="_draft.YearOfStudy">
                         @for (var year = 1; year <= 8; year++)
@@ -191,29 +213,45 @@
     private Student? _studentToDelete;
     private string _filter = "all";
     private string _search = string.Empty;
+    private string _selectedCourse = "All Programmes";
+    private int _page = 1;
+    private const int PageSize = 5;
     private string? _formError;
     private string? _pageError;
 
-    private IReadOnlyList<Student> VisibleStudents => _students
-        .Where(student => _filter == "all" || (_filter == "active" ? student.IsActive : !student.IsActive))
+    private IEnumerable<Student> BaseFilteredStudents => _students
+        .Where(student => _selectedCourse == "All Programmes" || student.Course == _selectedCourse)
         .Where(student => string.IsNullOrWhiteSpace(_search)
             || student.FullName.Contains(_search, StringComparison.OrdinalIgnoreCase)
             || student.StudentNumber.Contains(_search, StringComparison.OrdinalIgnoreCase)
-            || student.Course.Contains(_search, StringComparison.OrdinalIgnoreCase))
+            || student.Course.Contains(_search, StringComparison.OrdinalIgnoreCase));
+    private IReadOnlyList<Student> VisibleStudents => BaseFilteredStudents
+        .Where(student => _filter == "all" || (_filter == "active" ? student.IsActive : !student.IsActive))
         .OrderBy(student => student.FullName, StringComparer.OrdinalIgnoreCase)
         .ToArray();
+    private IReadOnlyList<Student> PagedStudents => VisibleStudents.Skip((_page - 1) * PageSize).Take(PageSize).ToArray();
+    private int TotalPages => Math.Max(1, (int)Math.Ceiling(VisibleStudents.Count / (double)PageSize));
+    private int PageStart => VisibleStudents.Count == 0 ? 0 : (_page - 1) * PageSize + 1;
+    private int PageEnd => Math.Min(_page * PageSize, VisibleStudents.Count);
 
     protected override Task OnInitializedAsync() => ReloadStudentsAsync();
 
     private async Task ReloadStudentsAsync()
     {
         _students = await StudentStore.GetAllAsync();
+        _page = Math.Min(_page, TotalPages);
     }
 
     private string FilterClass(string filter) => _filter == filter ? "selected" : string.Empty;
-    private void ShowAll() => _filter = "all";
-    private void ShowActive() => _filter = "active";
-    private void ShowInactive() => _filter = "inactive";
+    private int CountForFilter(string filter) => BaseFilteredStudents.Count(student =>
+        filter == "all" || (filter == "active" ? student.IsActive : !student.IsActive));
+    private void ShowAll() { _filter = "all"; ResetPage(); }
+    private void ShowActive() { _filter = "active"; ResetPage(); }
+    private void ShowInactive() { _filter = "inactive"; ResetPage(); }
+    private void ResetPage() => _page = 1;
+    private void SetPage(int page) => _page = page;
+    private void PreviousPage() { if (_page > 1) _page--; }
+    private void NextPage() { if (_page < TotalPages) _page++; }
 
     private void StartNewStudent()
     {
@@ -231,6 +269,7 @@
             FullName = student.FullName,
             Email = student.Email,
             Course = student.Course,
+            ClassCode = student.ClassCode,
             YearOfStudy = student.YearOfStudy,
             IsActive = student.IsActive,
             ProfilePictureDataUrl = student.ProfilePictureDataUrl,
