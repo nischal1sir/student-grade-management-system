@@ -4,37 +4,19 @@
 
 <PageTitle>Students · Student Ledger</PageTitle>
 
-<section class="page-heading">
-    <div>
-        <span class="eyebrow">STUDENT DIRECTORY</span>
-        <h1>Students</h1>
-        <p>Manage profiles, keep records up to date and track enrollment.</p>
-    </div>
-    <div class="table-footer">
-        <span>Showing @PageStart–@PageEnd of @VisibleStudents.Count students</span>
-        <div class="pagination">
-            <button class="page-button" @onclick="PreviousPage" disabled="@(_page == 1)">Prev</button>
-            <span>@_page</span>
-            @for (var page = 1; page <= TotalPages; page++)
-            {
-                var targetPage = page;
-                <button class="page-button @(targetPage == _page ? "selected" : string.Empty)" @onclick="() => SetPage(targetPage)">@targetPage</button>
-            }
-            <button class="page-button" @onclick="NextPage" disabled="@(_page >= TotalPages)">Next</button>
-        </div>
-    </div>
-    <button class="button button-primary" @onclick="StartNewStudent"><span aria-hidden="true">＋</span> Add student</button>
+<section class="page-title-row student-page-heading">
+    <h1>Students</h1>
+    <nav class="page-switch" aria-label="Academic setup pages">
+        <span class="tab-unavailable" aria-disabled="true" title="Programme management is not implemented yet">Programmes</span>
+        <NavLink href="students">Students</NavLink>
+        <span class="tab-unavailable" aria-disabled="true" title="Subject management is not implemented yet">Subjects</span>
+        <span class="tab-unavailable" aria-disabled="true" title="Grading scheme management is not implemented yet">Grading Scheme</span>
+    </nav>
 </section>
 
-<section class="panel directory-panel">
-    <div class="directory-toolbar">
-        <div class="filter-tabs" role="group" aria-label="Filter students">
-            <button class="filter-tab @(FilterClass("all"))" @onclick="ShowAll">All <span>@CountForFilter("all")</span></button>
-            <button class="filter-tab @(FilterClass("active"))" @onclick="ShowActive">Active <span>@CountForFilter("active")</span></button>
-            <button class="filter-tab @(FilterClass("inactive"))" @onclick="ShowInactive">Inactive <span>@CountForFilter("inactive")</span></button>
-        </div>
+<section class="student-filters" aria-label="Student filters">
         <label class="search-box">
-            <span aria-hidden="true">⌕</span>
+            <svg class="table-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
             <input type="search" placeholder="Search name or ID..." @bind="_search" @bind:event="oninput" @bind:after="ResetPage" aria-label="Search students" />
         </label>
         <select class="select-control" @bind="_selectedCourse" @bind:after="ResetPage">
@@ -44,7 +26,23 @@
                 <option>@course</option>
             }
         </select>
-    </div>
+        <select class="select-control" aria-label="Semester filter" disabled title="Semester filtering is not available in student profiles yet.">
+            <option>Semester</option>
+        </select>
+        <select class="select-control" @bind="_filter" @bind:after="ResetPage" aria-label="Filter by student status">
+            <option value="all">All Statuses</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+        </select>
+        <button class="button button-primary" @onclick="StartNewStudent">
+            <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            Add student
+        </button>
+</section>
+
+<p class="student-count">@_students.Count total students</p>
+
+<section class="panel directory-panel">
 
     @if (!string.IsNullOrWhiteSpace(_pageError))
     {
@@ -54,7 +52,9 @@
     @if (VisibleStudents.Count == 0)
     {
         <div class="empty-state">
-            <div class="empty-mark">▤</div>
+            <div class="empty-mark">
+                <svg class="table-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7l2 3h7v13H4z" /><path d="M4 7h16" /></svg>
+            </div>
             <strong>@(_students.Count == 0 ? "No students yet" : "No matching students")</strong>
             <p>@(_students.Count == 0 ? "Add a profile to start building your student directory." : "Try another search or change the status filter.")</p>
             @if (_students.Count == 0)
@@ -97,19 +97,48 @@
                                 </div>
                             </td>
                             <td><span class="student-number">@student.StudentNumber</span></td>
-                            <td>@student.Course<span class="cell-subtitle">@student.ClassCode · Year @student.YearOfStudy</span></td>
+                            <td>@student.Course<span class="cell-subtitle">@student.ClassCode</span></td>
                             <td><span class="status-pill @(student.IsActive ? "status-active" : "status-inactive")">@(student.IsActive ? "Active" : "Inactive")</span></td>
                             <td>
                                 <div class="row-actions">
-                                    <button class="icon-button" title="Edit @student.FullName" aria-label="Edit @student.FullName" @onclick="() => StartEdit(student)">✎</button>
-                                    <button class="icon-button" title="@(student.IsActive ? "Deactivate" : "Reactivate") @student.FullName" aria-label="@(student.IsActive ? "Deactivate" : "Reactivate") @student.FullName" @onclick="() => ToggleActiveAsync(student)">@(student.IsActive ? "–" : "↻")</button>
-                                    <button class="icon-button icon-button-danger" title="Delete @student.FullName" aria-label="Delete @student.FullName" @onclick="() => RequestDelete(student)">×</button>
+                                    <button class="icon-button" title="Edit @student.FullName" aria-label="Edit @student.FullName" @onclick="() => StartEdit(student)">
+                                        <svg class="table-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10z" /></svg>
+                                    </button>
+                                    <button class="icon-button" title="@(student.IsActive ? "Deactivate" : "Reactivate") @student.FullName" aria-label="@(student.IsActive ? "Deactivate" : "Reactivate") @student.FullName" @onclick="() => ToggleActiveAsync(student)">
+                                        <svg class="table-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                            <circle cx="12" cy="8" r="3" />
+                                            <path d="M5 20a7 7 0 0 1 14 0" />
+                                            @if (student.IsActive)
+                                            {
+                                                <path d="M19 8v6m-3-3h6" />
+                                            }
+                                            else
+                                            {
+                                                <path d="m17 10 2 2 4-4" />
+                                            }
+                                        </svg>
+                                    </button>
+                                    <button class="icon-button icon-button-danger" title="Delete @student.FullName" aria-label="Delete @student.FullName" @onclick="() => RequestDelete(student)">
+                                        <svg class="table-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" /></svg>
+                                    </button>
                                 </div>
                             </td>
                         </tr>
                     }
                 </tbody>
             </table>
+        </div>
+        <div class="table-footer">
+            <span>Showing @PageStart–@PageEnd of @VisibleStudents.Count students</span>
+            <div class="pagination" aria-label="Student pages">
+                <button class="page-button" @onclick="PreviousPage" disabled="@(_page == 1)">Prev</button>
+                @for (var page = 1; page <= TotalPages; page++)
+                {
+                    var targetPage = page;
+                    <button class="page-button @(targetPage == _page ? "selected" : string.Empty)" aria-current="@(targetPage == _page ? "page" : null)" @onclick="() => SetPage(targetPage)">@targetPage</button>
+                }
+                <button class="page-button" @onclick="NextPage" disabled="@(_page >= TotalPages)">Next</button>
+            </div>
         </div>
     }
 </section>
@@ -123,7 +152,9 @@
                     <span class="eyebrow">@(_draft.Id == Guid.Empty ? "NEW PROFILE" : "STUDENT PROFILE")</span>
                     <h2 id="student-dialog-title">@(_draft.Id == Guid.Empty ? "Add a student" : "Edit student")</h2>
                 </div>
-                <button class="icon-button" title="Close" aria-label="Close" @onclick="CloseDialog">×</button>
+                <button class="icon-button" title="Close" aria-label="Close" @onclick="CloseDialog">
+                    <svg class="table-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+                </button>
             </div>
 
             <div class="photo-editor">
@@ -195,7 +226,9 @@
 {
     <div class="modal-backdrop">
         <section class="dialog-card confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-title">
-            <div class="confirm-icon">!</div>
+            <div class="confirm-icon" aria-hidden="true">
+                <svg class="table-icon" viewBox="0 0 24 24"><path d="M12 3 2.8 20h18.4z" /><path d="M12 9v4m0 3h.01" /></svg>
+            </div>
             <h2 id="delete-title">Delete @_studentToDelete.FullName?</h2>
             <p>This permanently removes the student profile and its picture from this device. This cannot be undone.</p>
             <div class="dialog-actions">
@@ -242,12 +275,6 @@
         _page = Math.Min(_page, TotalPages);
     }
 
-    private string FilterClass(string filter) => _filter == filter ? "selected" : string.Empty;
-    private int CountForFilter(string filter) => BaseFilteredStudents.Count(student =>
-        filter == "all" || (filter == "active" ? student.IsActive : !student.IsActive));
-    private void ShowAll() { _filter = "all"; ResetPage(); }
-    private void ShowActive() { _filter = "active"; ResetPage(); }
-    private void ShowInactive() { _filter = "inactive"; ResetPage(); }
     private void ResetPage() => _page = 1;
     private void SetPage(int page) => _page = page;
     private void PreviousPage() { if (_page > 1) _page--; }
